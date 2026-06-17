@@ -267,8 +267,12 @@ function HeroSection() {
                 mediante una experiencia inmersiva en 360°.
               </p>
               <button
+                onClick={() => window.location.href = "/tour360"}
                 className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-white text-sm font-semibold transition-all duration-200 hover:brightness-110 active:scale-95"
-                style={{ background: "linear-gradient(135deg, #2563EB 0%, #1B3584 100%)" }}
+                style={{
+                  background:
+                    "linear-gradient(135deg, #2563EB 0%, #1B3584 100%)"
+                }}
               >
                 <Play size={15} className="fill-white" />
                 Explorar Planta en 360°
