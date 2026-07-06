@@ -1,5 +1,70 @@
 services:
+
+  # ── PostgreSQL — usuarios, sesiones, auditoría ─────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: plastex-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB:       plastex_users
+      POSTGRES_USER:     plastex
+      POSTGRES_PASSWORD: plastex123
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U plastex -d plastex_users"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── MongoDB — inventario, movimientos, notificaciones ──────────────────
+  mongo:
+    image: mongo:7
+    container_name: plastex-mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_DATABASE: plastex
+    volumes:
+      - mongo_data:/data/db
+    ports:
+      - "27017:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── App Go + React ─────────────────────────────────────────────────────
   plastex:
     build: .
+    container_name: plastex-app
     ports:
-      - "8080:80"
+      - "2000:8080"
+    environment:
+      PORT:         "8080"
+      TZ:           America/Guayaquil
+      # PostgreSQL
+      POSTGRES_DSN: "host=postgres port=5432 user=plastex password=plastex123 dbname=plastex_users sslmode=disable"
+      # MongoDB
+      MONGO_URI:    mongodb://mongo:27017
+      MONGO_DB:     plastex
+      # JWT
+      JWT_SECRET:   plastex-super-secreto-2026-cambia-esto-en-produccion
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  postgres_data:
+  mongo_data:
